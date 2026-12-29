@@ -11,7 +11,7 @@ use std::sync::mpsc::channel;
 use std::sync::Mutex;
 
 use display::{Mode, Scaling};
-use engine::{Event, OpenWindow};
+use engine::{Event, OpenWindow, Wanted};
 use state::{Game, State as Levels};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -112,6 +112,11 @@ fn set_mode(app: AppHandle, exe: String, mode: Option<Mode>) {
 }
 
 #[tauri::command]
+fn set_fit(app: AppHandle, exe: String, on: bool) {
+    update(&app, |s| s.set_fit(&exe, on));
+}
+
+#[tauri::command]
 fn set_never_change_mode(app: AppHandle, on: bool) {
     update(&app, |s| s.never_change_mode = on);
 }
@@ -205,7 +210,7 @@ fn open_window(app: &AppHandle) {
         }
         let built = WebviewWindowBuilder::new(&app, "main", WebviewUrl::default())
             .title("PispiVibrance")
-            .inner_size(820.0, 520.0)
+            .inner_size(820.0, 560.0)
             .theme(Some(Theme::Dark))
             .background_color(Color(0x1d, 0x1e, 0x20, 0xff))
             .resizable(false)
@@ -248,7 +253,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| open_window(app)))
         .invoke_handler(tauri::generate_handler![
             ready, set_level, toggle, select, add_game, add_file, remove_game, open_windows, set_startup,
-            set_mode, set_never_change_mode, screen, create_mode, delete_mode, icon
+            set_mode, set_fit, set_never_change_mode, screen, create_mode, delete_mode, icon
         ])
         .setup(|app| {
             let file = app.path().app_config_dir()?.join("niveles.json");
@@ -267,7 +272,11 @@ fn main() {
                     || {
                         let shared = handle.state::<Shared>();
                         let levels = shared.levels.lock().unwrap();
-                        (levels.effective(), levels.effective_mode())
+                        Wanted {
+                            level: levels.effective(),
+                            mode: levels.effective_mode(),
+                            fit: levels.effective_fit(),
+                        }
                     },
                     |event| match event {
                         Event::Front(front) => handle.state::<Shared>().levels.lock().unwrap().front = front,

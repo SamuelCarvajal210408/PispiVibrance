@@ -15,6 +15,9 @@ pub struct Game {
     /// Resolución mientras el juego está al frente.
     #[serde(default)]
     pub mode: Option<Mode>,
+    /// Ajustar la ventana del juego a esa resolución, si él no lo hace solo.
+    #[serde(default)]
+    pub fit: bool,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -92,6 +95,20 @@ impl State {
         }
     }
 
+    /// ¿Hay que ajustar la ventana del juego que está al frente?
+    pub fn effective_fit(&self) -> bool {
+        match &self.front {
+            Front::Other(exe) => self.game(exe).is_some_and(|g| g.fit),
+            Front::Own => false,
+        }
+    }
+
+    pub fn set_fit(&mut self, exe: &str, fit: bool) {
+        if let Some(game) = self.games.iter_mut().find(|g| g.exe.eq_ignore_ascii_case(exe)) {
+            game.fit = fit;
+        }
+    }
+
     pub fn set_mode(&mut self, exe: &str, mode: Option<Mode>) {
         if let Some(game) = self.games.iter_mut().find(|g| g.exe.eq_ignore_ascii_case(exe)) {
             game.mode = mode;
@@ -128,7 +145,7 @@ impl State {
 
     pub fn add_game(&mut self, exe: String, name: String, path: String) {
         if self.game(&exe).is_none() {
-            self.games.push(Game { exe: exe.clone(), name, path, level: self.base, mode: None });
+            self.games.push(Game { exe: exe.clone(), name, path, level: self.base, mode: None, fit: false });
         }
         self.selected = Some(exe);
     }
@@ -226,6 +243,20 @@ mod tests {
         assert_eq!(s.effective_mode(), mode);
         s.never_change_mode = true;
         assert_eq!(s.effective_mode(), None);
+    }
+
+    #[test]
+    fn window_is_adjusted_only_for_the_game_that_asked() {
+        let mut s = State::default();
+        for exe in ["a.exe", "b.exe"] {
+            s.add_game(exe.into(), exe.into(), String::new());
+        }
+        s.set_fit("a.exe", true);
+        assert!(!s.effective_fit());
+        s.front = Front::Other("A.exe".into());
+        assert!(s.effective_fit());
+        s.front = Front::Other("b.exe".into());
+        assert!(!s.effective_fit());
     }
 
     #[test]

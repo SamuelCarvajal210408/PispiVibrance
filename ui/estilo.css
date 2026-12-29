@@ -96,3 +96,4 @@ footer.error { color: #ff9d96; }
 #crear button { color: var(--texto); width: 78px; }
 button:disabled { opacity: .5; }
 #ajustes #aviso { color: #ff9d96; }
+.linea small { display: block; color: var(--suave); font-size: 12px; line-height: 1.3; }

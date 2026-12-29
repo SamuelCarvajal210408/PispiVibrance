@@ -112,6 +112,8 @@ function pintar(nuevo) {
     $("modo").value = m ? clave(m) : "";
     $("modo").disabled = estado.never_change_mode;
     $("ayuda-version").textContent = m ? AYUDA[m.scaling] : "";
+    $("caja-ajustar").hidden = !m;
+    $("ajustar").checked = juego.fit;
     $("borrar-modo").hidden = !m || !esPropia(m);
     if (m) $("borrar-modo").textContent = `Borrar ${m.width} × ${m.height} de la gráfica`;
   }
@@ -191,6 +193,7 @@ $("cancelar").onclick = () => { eligiendo = false; pintar(estado); };
 $("a-mano").onclick = () => invoke("add_file");
 $("quitar").onclick = () => invoke("remove_game", { exe: estado.selected });
 $("modo").onchange = guardarModo;
+$("ajustar").onchange = (e) => invoke("set_fit", { exe: estado.selected, on: e.target.checked });
 $("crear").onsubmit = (e) => {
   e.preventDefault();
   avisar("");

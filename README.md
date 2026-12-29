@@ -17,9 +17,10 @@ En muchas laptops con NVIDIA la pantalla está conectada a la gráfica integrada
 - Una sola barra sube saturación y contraste juntos. Los grises no se tiñen.
 - Cada juego guarda su color y su resolución, y se aplican cuando está al frente.
 - Cada resolución se puede usar en Original, Centered o Stretched.
+- Si un juego se ve cortado, puede ajustar su ventana a la resolución elegida.
 - Crea resoluciones que la pantalla no trae, por ejemplo 1080 × 1080.
 - La resolución se cambia de forma temporal: si el programa se cierra mal, Windows vuelve a la normal.
-- En la bandeja usa unos 8 MB de memoria privada y espera avisos de Windows, sin sondeo.
+- En la bandeja usa unos 8 MB de memoria privada y espera avisos de Windows. Solo mientras un juego tiene puesta su resolución revisa una vez por segundo qué ventana está al frente.
 
 ## Límites
 
@@ -32,7 +33,7 @@ En muchas laptops con NVIDIA la pantalla está conectada a la gráfica integrada
 - Probado en una sola laptop: ASUS TUF A15 con RTX 3050 y Windows 11.
 - El filtro se aplica a todos los monitores a la vez.
 - En pantalla completa exclusiva el color puede no verse. Usá ventana sin bordes.
-- No inyecta nada en los juegos ni lee su memoria. Aun así, no hay garantía sobre cómo reacciona cada anticheat ni sobre las reglas de cada torneo.
+- No inyecta nada en los juegos ni lee su memoria. "Ajustar la ventana del juego" le cambia el tamaño desde afuera, y viene apagado. Aun así, no hay garantía sobre cómo reacciona cada anticheat ni sobre las reglas de cada torneo.
 
 Si lo probás en una laptop con gráfica integrada, contá en un issue si te funcionó y qué modelo es.
 

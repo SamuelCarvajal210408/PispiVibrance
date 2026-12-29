@@ -34,7 +34,15 @@ const WM_STOP: u32 = WM_APP + 3;
 const WM_REAPPLY: u32 = WM_APP + 4;
 /// Espera antes de cambiar la resolución, para que un Alt+Tab de paso no la mueva.
 const SETTLE_MS: u32 = 350;
+const WATCH_MS: u32 = 1000;
 static THREAD: AtomicU32 = AtomicU32::new(0);
+
+/// Lo que corresponde ver ahora.
+pub struct Wanted {
+    pub level: u8,
+    pub mode: Option<Mode>,
+    pub fit: bool,
+}
 
 pub enum Event {
     Front(Front),
@@ -43,7 +51,7 @@ pub enum Event {
 }
 
 /// Atiende a Windows hasta `stop`. `level` da el nivel actual y `on_event` recibe los cambios.
-pub fn run(ready: Sender<Option<&'static str>>, wanted: impl Fn() -> (u8, Option<Mode>), on_event: impl Fn(Event)) {
+pub fn run(ready: Sender<Option<&'static str>>, wanted: impl Fn() -> Wanted, on_event: impl Fn(Event)) {
     // SAFETY: todas las llamadas usan punteros a variables locales vivas, en el hilo que las creó.
     unsafe {
         let mut msg: MSG = std::mem::zeroed();
@@ -63,11 +71,17 @@ pub fn run(ready: Sender<Option<&'static str>>, wanted: impl Fn() -> (u8, Option
         let mut applied = 0;
         let mut screen: Option<(Device, Mode)> = None;
         let mut timer = 0;
+        // Windows a veces cambia de ventana sin avisar. Con la resolución de un juego
+        // puesta eso dejaría la pantalla mal, así que solo entonces se revisa.
+        let mut watch = 0;
+        let mut seen: HWND = null_mut();
+        // Ventana de juego a la que se le cambió el tamaño.
+        let mut fitted: HWND = null_mut();
         let mut works = filter;
         if let Some(front) = front_of(GetForegroundWindow()) {
             on_event(Event::Front(front));
         }
-        works &= apply(wanted().0, &mut applied);
+        works &= apply(wanted().level, &mut applied);
         let _ = ready.send(if !works {
             Some("Windows no dejó aplicar el filtro de color en esta computadora.")
         } else if !keys {
@@ -81,17 +95,44 @@ pub fn run(ready: Sender<Option<&'static str>>, wanted: impl Fn() -> (u8, Option
                 WM_HOTKEY if msg.wParam == 1 => on_event(Event::Toggle),
                 WM_HOTKEY => on_event(Event::Step(if msg.wParam == 2 { 5 } else { -5 })),
                 WM_FRONT => match front_of(GetForegroundWindow()) {
-                    Some(front) => on_event(Event::Front(front)),
+                    Some(front) => {
+                        seen = GetForegroundWindow();
+                        on_event(Event::Front(front));
+                    }
                     None => continue,
                 },
+                WM_TIMER if msg.wParam == watch => {
+                    let window = GetForegroundWindow();
+                    if !window.is_null() && window != seen {
+                        post(WM_FRONT);
+                    }
+                    if screen.is_none() {
+                        KillTimer(null_mut(), watch);
+                        watch = 0;
+                    }
+                    continue;
+                }
                 WM_TIMER => {
                     KillTimer(null_mut(), timer);
                     timer = 0;
-                    if change_mode(wanted().1, &mut screen) {
+                    let now = wanted();
+                    if change_mode(now.mode, &mut screen) {
                         // Al cambiar de modo, Windows puede perder el filtro: se vuelve a poner.
                         applied = u8::MAX;
+                        if now.fit && now.mode.is_some() {
+                            // El juego tiene otra espera para acomodarse solo antes de ajustarlo.
+                            timer = SetTimer(null_mut(), 0, SETTLE_MS, None);
+                        }
+                    } else if now.fit && now.mode.is_some() {
+                        let window = GetForegroundWindow();
+                        if matches!(front_of(window), Some(Front::Other(_))) && display::fit_window(window) {
+                            fitted = window;
+                        }
                     }
-                    apply(wanted().0, &mut applied);
+                    if screen.is_some() && watch == 0 {
+                        watch = SetTimer(null_mut(), 0, WATCH_MS, None);
+                    }
+                    apply(wanted().level, &mut applied);
                     // Un solo intento: si falla, espera otro aviso en vez de insistir.
                     continue;
                 }
@@ -104,15 +145,27 @@ pub fn run(ready: Sender<Option<&'static str>>, wanted: impl Fn() -> (u8, Option
                     continue;
                 }
             }
-            let (level, mode) = wanted();
+            let Wanted { level, mode, fit } = wanted();
             apply(level, &mut applied);
+            if msg.message == WM_FRONT && mode.is_none() && screen.is_none() && !fitted.is_null() && fitted == GetForegroundWindow() {
+                // Ya no tiene resolución propia: la ventana vuelve a llenar la pantalla normal.
+                display::fit_window(fitted);
+                fitted = null_mut();
+            }
             let check_screen = matches!(msg.message, WM_FRONT | WM_REAPPLY);
-            if mode != screen.map(|(_, mode)| mode) || check_screen && !in_place(mode, &screen) {
+            let check_window = msg.message == WM_FRONT && fit && mode.is_some();
+            if check_window
+                || mode != screen.map(|(_, mode)| mode)
+                || check_screen && !in_place(mode, &screen)
+            {
                 // Reusar el id reinicia la espera.
                 timer = SetTimer(null_mut(), timer, SETTLE_MS, None);
             }
         }
         change_mode(None, &mut screen);
+        if !fitted.is_null() {
+            display::fit_window(fitted);
+        }
         apply(0, &mut applied);
         MagUninitialize();
     }

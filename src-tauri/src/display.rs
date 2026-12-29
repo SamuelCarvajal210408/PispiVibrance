@@ -1,18 +1,22 @@
 //! Resoluciones e íconos de los programas.
 
 use serde::{Deserialize, Serialize};
+use std::mem::{size_of, zeroed};
 use std::ptr::{null, null_mut};
 use std::sync::Mutex;
-use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::Foundation::{HWND, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
     ChangeDisplaySettingsExW, DeleteObject, EnumDisplaySettingsW, GetDC, GetDIBits, GetMonitorInfoW,
     MonitorFromWindow, ReleaseDC, BITMAPINFO, BITMAPINFOHEADER, CDS_FULLSCREEN, DEVMODEW,
     DIB_RGB_COLORS, DISP_CHANGE_SUCCESSFUL, DMDFO_CENTER, DMDFO_DEFAULT, DMDFO_STRETCH, DM_DISPLAYFIXEDOUTPUT,
-    DM_DISPLAYFREQUENCY, DM_PELSHEIGHT, DM_PELSWIDTH, ENUM_CURRENT_SETTINGS, ENUM_REGISTRY_SETTINGS, MONITORINFOEXW,
+    DM_DISPLAYFREQUENCY, DM_PELSHEIGHT, DM_PELSWIDTH, ENUM_CURRENT_SETTINGS, ENUM_REGISTRY_SETTINGS, MONITORINFO, MONITORINFOEXW,
     MONITOR_DEFAULTTOPRIMARY,
 };
 use windows_sys::Win32::UI::Shell::ExtractIconExW;
-use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, ICONINFO};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    DestroyIcon, GetIconInfo, GetWindowLongW, GetWindowRect, IsIconic, SetWindowPos, GWL_STYLE,
+    ICONINFO, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOZORDER, WS_CAPTION,
+};
 
 /// Qué hace la pantalla con una resolución menor a la suya.
 #[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
@@ -166,6 +170,33 @@ pub fn set_mode(device: &Device, wanted: Mode) -> bool {
 pub fn restore(device: &Device) {
     // SAFETY: `device` termina en cero; los nulos piden la configuración del registro.
     unsafe { ChangeDisplaySettingsExW(device.as_ptr(), null(), null_mut(), 0, null()) };
+}
+
+/// Hace que una ventana sin bordes ocupe justo su pantalla, como si la moviera
+/// cualquier organizador de ventanas. Devuelve si hizo falta.
+pub fn fit_window(window: HWND) -> bool {
+    // SAFETY: consultas y un pedido de tamaño sobre un handle que puede ya no existir.
+    unsafe {
+        let mut rect: RECT = zeroed();
+        let mut info: MONITORINFO = zeroed();
+        info.cbSize = size_of::<MONITORINFO>() as u32;
+        let bordered = GetWindowLongW(window, GWL_STYLE) as u32 & WS_CAPTION == WS_CAPTION;
+        if bordered
+            || IsIconic(window) != 0
+            || GetWindowRect(window, &mut rect) == 0
+            || GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTOPRIMARY), &mut info) == 0
+        {
+            return false;
+        }
+        let m = info.rcMonitor;
+        if (rect.left, rect.top, rect.right, rect.bottom) == (m.left, m.top, m.right, m.bottom) {
+            return false;
+        }
+        SetWindowPos(
+            window, null_mut(), m.left, m.top, m.right - m.left, m.bottom - m.top,
+            SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
+        ) != 0
+    }
 }
 
 #[derive(Serialize)]
