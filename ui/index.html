@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PispiVibrance</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<aside>
+  <h1><img src="icono.svg" alt="">PispiVibrance</h1>
+  <div id="lista"></div>
+  <div class="agregar">
+    <button id="agregar">Agregar juego</button>
+    <button id="a-mano">Buscar .exe</button>
+  </div>
+</aside>
+
+<main>
+  <section id="ajustes">
+    <header>
+      <h2 id="titulo"></h2>
+      <button id="prendido" role="switch" aria-checked="true"><span></span><b></b></button>
+    </header>
+
+    <div class="lectura"><label for="barra">Intensidad de color</label><output id="nivel" for="barra">0</output></div>
+    <div class="campo">
+      <div class="color"></div>
+      <span class="marca"></span>
+      <input id="barra" type="range" min="0" max="100" value="0">
+    </div>
+
+    <div id="juego">
+      <div class="linea">
+        <label for="modo">Resolución al jugar</label>
+        <select id="modo"></select>
+      </div>
+      <div class="linea" id="propia">
+        <label for="ancho">Crear otra resolución</label>
+        <form id="crear">
+          <input id="ancho" type="number" min="640" step="1" placeholder="Ancho" aria-label="Ancho" required>
+          ×
+          <input id="alto" type="number" min="480" step="1" placeholder="Alto" aria-label="Alto" required>
+          <button id="boton-crear">Crear</button>
+        </form>
+      </div>
+      <p id="aviso" role="alert" hidden></p>
+      <p id="ayuda"><span id="ayuda-version"></span> Usá el juego en ventana sin bordes. Al salir vuelve la resolución de Windows.</p>
+      <button id="quitar">Quitar juego de la lista</button>
+      <button id="borrar-modo" hidden></button>
+    </div>
+
+    <div id="general">
+      <div class="linea">
+        <label for="con-windows">Abrir con Windows</label>
+        <input type="checkbox" id="con-windows">
+      </div>
+      <div class="linea">
+        <label for="nunca">No cambiar nunca la resolución</label>
+        <input type="checkbox" id="nunca">
+      </div>
+      <p>Se aplica a todo lo que no esté en la lista. Al cerrar la ventana sigue funcionando junto al reloj.</p>
+    </div>
+  </section>
+
+  <section id="abiertos" hidden>
+    <header><h2>Elegí el juego</h2><button id="cancelar">Cancelar</button></header>
+    <div id="ventanas"></div>
+  </section>
+
+  <footer id="nota"><span>Subir o bajar <kbd>Ctrl Alt RePág</kbd> <kbd>AvPág</kbd></span><span>Prender o apagar <kbd>Ctrl Alt F10</kbd></span></footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

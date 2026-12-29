@@ -1,0 +1,30 @@
+﻿PISPIVIBRANCE
+
+Más color para tus juegos, y una resolución distinta para cada uno.
+
+PARA EMPEZAR
+1. Descomprimí esta carpeta donde la vayas a dejar.
+2. Abrí PispiVibrance.exe. No hay que instalar nada.
+3. Windows puede avisar que no conoce al editor, porque el programa no está
+   firmado. Si te lo pasó alguien de confianza: Más información, Ejecutar de
+   todas formas.
+
+CÓMO SE USA
+- Windows: mové la barra para el color de todo lo que no sea un juego.
+- Agregar juego: abrí el juego, volvé a la app y elegilo. Cada juego guarda su
+  color y su resolución, y se aplican solos cuando lo tenés al frente.
+- Resolución: usá el juego en ventana sin bordes. Original es lo que diga el
+  panel de tu gráfica, Centered deja bordes negros y Stretched la estira.
+- Al cerrar la ventana sigue funcionando junto al reloj. Para apagarla del
+  todo: clic derecho en el ícono, Salir.
+
+TECLAS
+Ctrl+Alt+RePág y Ctrl+Alt+AvPág: más o menos color
+Ctrl+Alt+F10: prender o apagar
+
+TENÉ EN CUENTA
+- El color debería funcionar con cualquier gráfica. Crear resoluciones nuevas
+  necesita que la pantalla esté conectada a una NVIDIA.
+- No modifica los juegos ni lee su memoria, pero nadie puede garantizar cómo
+  reacciona cada anticheat. Usala bajo tu criterio, sobre todo en torneos.
+- Si no abre en Windows 10, instalá WebView2 Runtime desde la web de Microsoft.
